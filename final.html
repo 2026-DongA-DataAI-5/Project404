@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>웹툰 & 드라마 인사이트 스토리</title>
+
+  <!-- GSAP / ScrollTrigger / Chart.js / Font Awesome -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #000;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================
+       공통 레이아웃
+       — 모든 "Insight 배너"는 이 규칙을 통해 항상 가운데 정렬된다.
+       ========================================================= */
+    .section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 120px 20px;
+    }
+
+    /* 상단 서브라벨 (Insight 01, 02, Overview, Chapter 01 등 공통 라벨) */
+    .subtitle {
+      font-size: 1.2rem;
+      color: #86868b;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    /* 메인 대제목 (Insight 배너 전용, 그라데이션) */
+    .title {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      background: linear-gradient(180deg, #fff 0%, #a1a1a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Chapter/Overview 제목 (그라데이션 유지 + 크기 축소) — report-wrapper 내부 전용 */
+    .sub-title-gradient {
+      font-size: 2.1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: linear-gradient(180deg, #fff 0%, #a1a1a6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    /* 브랜드 컬러 (페이지 전체 공통 — 웹툰: 오렌지 / 드라마: 블루) */
+    .webtoon-color { color: #ff6b00; }
+    .drama-color { color: #2997ff; }
+    .bg-webtoon { background-color: #ff6b00; }
+    .bg-drama { background-color: #2997ff; }
+
+    /* 본문 */
+    .description {
+      font-size: 1.2rem;
+      max-width: 680px;
+      color: #ceced2;
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+
+    /* =========================================================
+       Insight 콘텐츠 공통 프레임 (report-wrapper)
+       — 모든 Insight의 Overview/Chapter/Summary는 이 구조를 공유하며,
+         text-align: left 로 항상 왼쪽 정렬된다.
+       ========================================================= */
+    .report-wrapper {
+      max-width: 1200px;
+      margin: 0 auto 100px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+      text-align: left;
+    }
+
+    .analysis-box { width: 100%; }
+
+    .section-header {
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .section-header .description {
+      font-size: 1rem;
+      margin-top: 4px;
+    }
+
+    /* 그리드 시스템 */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .grid-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    /* 카드 — 페이지 전체에서 재사용되는 기본 카드 틀 (일반 데이터 카드 / 장르 카드 공통) */
+    .card {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      margin-bottom: 20px;
+      border-bottom: 1px solid #333;
+      padding-bottom: 14px;
+    }
+
+    .card-header h3 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-header p {
+      font-size: 1rem;
+      color: #a1a1a6;
+      margin-top: 4px;
+    }
+
+    /* 장르 분석 리스트 (카드 내부 콘텐츠) */
+    .genre-item { margin-bottom: 16px; }
+    .genre-item:last-child { margin-bottom: 0; }
+    .genre-item-title { font-size: 1.1rem; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .genre-item-desc { font-size: 1rem; color: #a1a1a6; line-height: 1.6; word-break: keep-all; }
+
+    /* 바 차트 (막대그래프) */
+    .bar-comparison-container {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .bar-track-bg {
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .bar-fill-inner {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+
+    .val-badge { font-weight: 700; font-size: 13px; }
+
+    /* 증감 표시는 브랜드 컬러가 아닌 의미(증가/감소) 전달용 색으로 유지 */
+    .val-up { color: #f43f5e; }
+    .val-down { color: #38bdf8; }
+    .val-neutral { color: #86868b; }
+
+    /* 연도별 추이 라인 */
+    .trend-series { display: flex; flex-direction: column; gap: 16px; }
+    .trend-year-row {
+      display: grid;
+      grid-template-columns: 50px 1fr 140px;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+    }
+    .trend-year { color: #86868b; font-weight: 700; }
+
+    /* 인사이트 하이라이트 카드 — 일반 카드와 동일한 틀 사용 */
+    .insight-card {
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .q-badge {
+      color: #86868b;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .insight-highlight {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 14px;
+      word-break: keep-all;
+    }
+
+    .insight-body {
+      font-size: 15px;
+      color: #a1a1a6;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #86868b;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 6px 12px;
+      border-radius: 6px;
+      width: fit-content;
+    }
+
+    /* 수치 대조 박스 */
+    .contrast-box-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .contrast-card { background: #0a0a0a; border: 1px solid #222; border-radius: 12px; padding: 20px; text-align: center; }
+    .contrast-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .big-val { font-size: 28px; font-weight: 900; margin: 6px 0; }
+
+    /* 불릿 리스트 */
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .bullet-list li { position: relative; padding-left: 24px; font-size: 14px; color: #a1a1a6; line-height: 1.5; }
+    .bullet-list li i { position: absolute; left: 0; top: 4px; color: #2997ff; }
+
+    /* Chart.js 캔버스 컨테이너 — Insight 02 데이터 차트 공통 */
+    .canvas-wrap { position: relative; width: 100%; height: 320px; }
+    .canvas-wrap.large { height: 420px; }
+
+    /* =========================================================
+       Insight 03 전용 시각화 (연령등급 / 장르 변화)
+       ========================================================= */
+    .donut-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .ov-ring-wrap { position: relative; width: 150px; height: 150px; flex-shrink: 0; }
+    .ov-ring { width: 150px; height: 150px; transform: rotate(-90deg); }
+    .ov-ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 14; }
+    .ov-ring-fg { fill: none; stroke-width: 14; stroke-linecap: round; }
+    .ov-ring-blue { stroke: #38bdf8; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.5)); }
+    .ov-ring-green { stroke: #34d399; filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.45)); }
+    .ov-ring-red { stroke: #f43f5e; filter: drop-shadow(0 0 5px rgba(244, 63, 94, 0.45)); }
+    .ov-ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ov-ring-value {
+      font-size: 26px; font-weight: 900;
+      background: linear-gradient(180deg, #fff 0%, #93c5fd 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .ov-ring-sub { font-size: 10px; color: #86868b; margin-top: 2px; }
+
+    .legend-pill-list { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 200px; }
+    .legend-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #e2e8f0;
+    }
+    .legend-pill-label { display: flex; align-items: center; gap: 8px; }
+    .legend-pill strong { font-weight: 800; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+    .vbar-chart { display: flex; align-items: flex-end; gap: 10px; height: 190px; padding: 10px 4px 0; }
+    .vbar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .vbar-val { font-size: 12px; font-weight: 700; color: #c4b5fd; margin-bottom: 6px; }
+    .vbar { width: 100%; max-width: 34px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, #a78bfa, #6366f1); }
+    .vbar-label { font-size: 11px; color: #86868b; margin-top: 8px; text-align: center; }
+
+    .diverge-list { display: flex; flex-direction: column; gap: 7px; max-height: 480px; overflow-y: auto; padding-right: 6px; }
+    .diverge-row { display: grid; grid-template-columns: 100px 92px 1fr 38px; align-items: center; gap: 8px; font-size: 12px; }
+    .diverge-title { color: #ceced2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .diverge-rating { color: #86868b; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .diverge-track { position: relative; height: 14px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; }
+    .diverge-center-line { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, 0.18); }
+    .diverge-bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; }
+    .diverge-val { font-weight: 700; text-align: right; }
+
+    .dumbbell-list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; padding-right: 6px; }
+    .dumbbell-row { display: grid; grid-template-columns: 92px 82px 1fr; align-items: center; gap: 8px; font-size: 12px; }
+    .dumbbell-title { color: #ceced2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dumbbell-rating { color: #86868b; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dumbbell-track { position: relative; height: 14px; }
+    .dumbbell-axis { display: grid; grid-template-columns: 92px 82px 1fr; align-items: center; gap: 8px; font-size: 10px; color: #58585c; margin-top: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .dumbbell-axis-track { position: relative; height: 12px; }
+    .dumbbell-axis-tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+    .dumbbell-line { position: absolute; top: 50%; height: 2px; background: rgba(255, 255, 255, 0.18); transform: translateY(-50%); }
+    .dumbbell-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #0a0a0a; }
+    .mini-legend { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: center; margin-top: 16px; font-size: 12px; color: #86868b; }
+    .mini-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .mini-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* 단계별 건수 요약 칩 */
+    .step-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .step-chip {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #ceced2;
+    }
+    .step-chip strong { color: #fff; font-weight: 800; margin-left: 2px; }
+    .step-chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+    .scroll-box { max-height: 420px; overflow-y: auto; padding-right: 6px; }
+
+    .matrix-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .matrix-table { border-collapse: collapse; font-size: 11px; min-width: 620px; width: 100%; }
+    .matrix-table th, .matrix-table td { padding: 7px 6px; text-align: center; border: 1px solid rgba(255, 255, 255, 0.06); }
+    .matrix-table thead th {
+      color: #86868b; font-weight: 600; font-size: 10.5px;
+      writing-mode: vertical-rl; text-orientation: mixed;
+      height: 92px; white-space: nowrap; padding-bottom: 10px;
+    }
+    .matrix-table thead th:first-child { border: none; }
+    .matrix-table tbody th {
+      text-align: left; color: #ceced2; font-weight: 600; font-size: 11.5px;
+      white-space: nowrap; padding-right: 12px; border-left: none; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .mv0 { background: rgba(255, 255, 255, 0.03); color: #475569; }
+    .mv1 { background: rgba(129, 140, 248, 0.35); color: #e0e7ff; }
+    .mv2 { background: rgba(99, 102, 241, 0.65); color: #fff; font-weight: 700; }
+    .mv3 { background: rgba(79, 70, 229, 0.95); color: #fff; font-weight: 800; }
+
+    .genre-flow-list { display: flex; flex-direction: column; gap: 10px; }
+    .genre-flow-row {
+      display: grid;
+      grid-template-columns: 130px 1fr 22px 1.3fr;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 10px 14px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .genre-flow-row:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255,255,255,0.14); }
+    .genre-flow-title { font-size: 13px; font-weight: 700; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .genre-pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .genre-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 600; color: #fff;
+      padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+    }
+    .genre-pill i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.85); flex-shrink: 0; }
+    .genre-flow-arrow { color: #64748b; font-size: 14px; text-align: center; }
+    .genre-flow-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 11.5px; color: #86868b; }
+    .genre-flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .genre-flow-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .gc-romance { background: rgba(244, 63, 94, 0.55); }
+    .gc-thriller { background: rgba(167, 139, 250, 0.55); }
+    .gc-action { background: rgba(248, 113, 113, 0.55); }
+    .gc-drama { background: rgba(96, 165, 250, 0.55); }
+    .gc-story { background: rgba(99, 102, 241, 0.55); }
+    .gc-episode { background: rgba(45, 212, 191, 0.5); }
+    .gc-comedy { background: rgba(251, 191, 36, 0.5); }
+    .gc-daily { background: rgba(148, 163, 184, 0.4); }
+
+    /* =========================================================
+       Insight 04 전용 시각화 (히트맵)
+       ========================================================= */
+    .heatmap-container {
+      width: 90%;
+      max-width: 850px;
+      margin: 0 auto;
+      opacity: 0;
+    }
+
+    .heatmap {
+      display: grid;
+      grid-template-columns: 50px repeat(9, 1fr);
+      grid-template-rows: 35px repeat(12, 1fr);
+      gap: 3px;
+      font-size: 0.85rem;
+      border: 1px solid #333;
+      padding: 10px;
+      background-color: #111;
+      border-radius: 8px;
+    }
+
+    .cell {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 30px;
+      font-weight: bold;
+      color: #fff;
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .cell.header { background-color: #222; color: #aaa; font-weight: normal; font-size: 0.8rem; }
+    .cell.data { background-color: rgba(255, 255, 255, 0.05); }
+    .cell-value { position: absolute; }
+
+    /* 반응형 대응 */
+    @media (max-width: 900px) {
+      .grid-2col, .grid-3col {
+        grid-template-columns: 1fr;
+      }
+
+      .sub-title-gradient {
+        font-size: 1.6rem;
+      }
+
+      .insight-highlight {
+        font-size: 18px;
+      }
+    }
+
+    /* 최상단 이동 (Top) 버튼 스타일 */
+  .top-btn {
+    position: fixed;
+    bottom: 40px;
+    right: 40px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    transition: all 0.3s ease;
+    z-index: 9999;
+  }
+
+  .top-btn:hover {
+    background-color: #2997ff; /* 드라마 컬러 포인트 (원하면 #ff6b00 으로 변경 가능) */
+    border-color: #2997ff;
+    transform: translateY(-4px);
+    box-shadow: 0 4px 12px rgba(41, 151, 255, 0.4);
+  }
+
+  </style>
+</head>
+<body>
+
+  <!-- Intro -->
+  <section class="section intro">
+    <h1 class="title">웹툰과 드라마, 콘텐츠의 경계를 허물다</h1>
+    <p class="description">스크롤을 내려 4가지 핵심 인사이트를 확인해보세요.</p>
+  </section>
+
+  <!-- Insight 01 -->
+  <section class="section insight-1">
+    <div class="subtitle">Insight 01</div>
+    <h2 class="title">웹툰 vs 드라마 흥행 키워드 트렌드</h2>
+    <p class="description">장르 점유율 변화 및 핵심 인사이트</p>
+  </section>
+
+  <main class="report-wrapper" id="insight1-wrapper">
+
+    <!-- OVERVIEW -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Overview</div>
+        <h2 class="sub-title-gradient">2017 vs 2021 주요 장르 점유율 변화</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="drama-color"><i class="fa-solid fa-tv"></i> K-Drama 장르 점유율</h3>
+            <p>스토리 중심 급증, 로맨스 대폭 감소</p>
+          </div>
+          <div class="bar-comparison-container">
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>스토리 장르</span>
+                <span class="val-badge val-up">44.4% → 64.1% (+19.7%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-drama" style="width: 64.1%;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>로맨스 장르</span>
+                <span class="val-badge val-down">55.6% → 35.9% (-19.7%p ▼)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 35.9%; background-color: #8ec9ff;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>스릴러 장르</span>
+                <span class="val-badge val-neutral">42.6% → 37.2% (정체)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 37.2%; background-color: #64748b;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-mobile-screen-button"></i> Naver Webtoon 장르 점유율</h3>
+            <p>전 장르에 걸친 고른 상승세 및 스토리 압도</p>
+          </div>
+          <div class="bar-comparison-container">
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>스토리 장르</span>
+                <span class="val-badge val-up">72.7% → 88.8% (+16.1%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-webtoon" style="width: 88.8%;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>로맨스 장르</span>
+                <span class="val-badge val-up">16.4% → 26.2% (+9.8%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 26.2%; background-color: #ffb37f;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span>스릴러 장르</span>
+                <span class="val-badge val-up">10.3% → 17.9% (+7.6%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 17.9%; background-color: #ff8c3d;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 01 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 01</div>
+        <h2 class="sub-title-gradient">로맨스 장르의 매체별 이탈과 반등</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-heart" style="color: #f43f5e;"></i> 최근 점유율 추이 (2019~2021)</h3>
+            <p>드라마 지속 하락 vs 웹툰 반등 및 상승세</p>
+          </div>
+          <div class="trend-series">
+            <div style="font-size: 14px; font-weight: 700;" class="drama-color">K-Drama 로맨스</div>
+            <div class="trend-year-row">
+              <span class="trend-year">2017</span>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 55.6%; background-color: #8ec9ff;"></div></div>
+              <span style="font-weight: 700;">55.6%</span>
+            </div>
+            <div class="trend-year-row">
+              <span class="trend-year">2021</span>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-drama" style="width: 35.9%;"></div></div>
+              <span class="val-down" style="font-weight: 700;">35.9% (-19.7%p)</span>
+            </div>
+
+            <div style="font-size: 14px; font-weight: 700; margin-top: 10px;" class="webtoon-color">Naver Webtoon 로맨스</div>
+            <div class="trend-year-row">
+              <span class="trend-year">2017</span>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 16.4%; background-color: #ffb37f;"></div></div>
+              <span style="font-weight: 700;">16.4%</span>
+            </div>
+            <div class="trend-year-row">
+              <span class="trend-year">2021</span>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-webtoon" style="width: 26.2%;"></div></div>
+              <span class="val-up" style="font-weight: 700;">26.2% (+9.8%p)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q1</div>
+          <div class="insight-highlight">"1020 타깃층의 웹툰 유입 + 드라마 시청층 고령화"</div>
+          <p class="insight-body">
+            드라마 로맨스 비중의 가파른 감소(-19.7%p)와 웹툰 로맨스 상승(+9.8%p)은 주요 소비층인 1020 세대가 모바일 웹툰으로 대거 이동했음을 보여줍니다. 제작비 상승 리스크 또한 전통적 로맨스 드라마 제작을 저해했습니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: KOCCA 웹툰실태조사 / 방통위 방송매체조사</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 02</div>
+        <h2 class="sub-title-gradient">'스토리 / 서사' 중심 장르의 동반 상승</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-book-open" style="color: #2997ff;"></i> 매체별 서사 장르 성장률 (2017 vs 2021)</h3>
+            <p>양 매체 모두 서사 중심 장르 비중 급증</p>
+          </div>
+          <div class="bar-comparison-container">
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span class="drama-color" style="font-weight: 700;">K-Drama (Drama 장르)</span>
+                <span class="val-up">64.1% (+19.7%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-drama" style="width: 64.1%;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span class="webtoon-color" style="font-weight: 700;">Naver Webtoon (스토리)</span>
+                <span class="val-up">88.8% (+16.1%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner bg-webtoon" style="width: 88.8%;"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label-row">
+                <span class="webtoon-color" style="font-weight: 700;">Naver Webtoon (드라마)</span>
+                <span class="val-up">26.2% (+4.4%p ▲)</span>
+              </div>
+              <div class="bar-track-bg"><div class="bar-fill-inner" style="width: 26.2%; background-color: #ffb37f;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q2</div>
+          <div class="insight-highlight">"글로벌 OTT 진출로 '웹툰 IP 기반 영상화' 급증"</div>
+          <p class="insight-body">
+            웹툰 '스토리'(88.8%)와 드라마 'Drama'(64.1%) 비중의 폭발적 증가 시점은 글로벌 OTT(넷플릭스 등)의 국내 진출 및 스토리 IP 수급 시점과 정확히 일치합니다. 탄탄한 세계관의 웹툰 서사가 영상화의 핵심 원천이 되었습니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 넷플릭스 IR / KISDI OTT 보고서</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 03 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 03</div>
+        <h2 class="sub-title-gradient">스릴러 장르의 상반된 변동과 한계점</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-mask" style="color: #f59e0b;"></i> 매체별 스릴러 변동 수치 대조</h3>
+            <p>드라마 스릴러 감소 vs 웹툰 스릴러 지속 증가</p>
+          </div>
+          <div class="contrast-box-grid">
+            <div class="contrast-card">
+              <div class="contrast-title drama-color">K-Drama 스릴러</div>
+              <div style="font-size: 12px; color: #86868b;">2017년: 42.5%</div>
+              <div class="big-val val-down">37.2%</div>
+              <div class="val-badge val-down">-5.3%p 하락 ▼</div>
+            </div>
+            <div class="contrast-card">
+              <div class="contrast-title webtoon-color">Naver Webtoon 스릴러</div>
+              <div style="font-size: 12px; color: #86868b;">2017년: 10.3%</div>
+              <div class="big-val val-up">17.9%</div>
+              <div class="val-badge val-up">+7.6%p 상승 ▲</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q3</div>
+          <div class="insight-highlight">"높은 제작비 + PPL 유치 제약 + 시청 등급 한계"</div>
+          <p class="insight-body">
+            드라마 영역에서 스릴러는 표현 수위 한계, PPL 유치의 어려움, 제작비 대비 수입성 리스크로 인해 35~50% 박스권 정체 현상을 보입니다. 반면 웹툰은 연출 제약이 적어 자유로운 시도가 이어지고 있습니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: KOCCA 제작비 분석 / 방송통신심의위원회</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 04 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 04</div>
+        <h2 class="sub-title-gradient">웹툰-드라마 크로스미디어 흥행 전략</h2>
+      </div>
+      <div class="grid-3col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-lightbulb"></i> 1. 검증된 세계관</h3>
+            <p>웹툰 팬덤 기반의 선제적 리스크 감소</p>
+          </div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-check"></i> 사전 팬덤 구축으로 초기 시청률 확보 유리</li>
+            <li><i class="fa-solid fa-check"></i> 모바일 플랫폼 특성에 따른 유연한 세계관 확장</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="drama-color"><i class="fa-solid fa-clapperboard"></i> 2. OTT 맞춤 각색</h3>
+            <p>글로벌 타깃 시청층을 겨냥한 서사 Re-design</p>
+          </div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-check"></i> 빠른 전개와 고입체적 인물 구도 재해석</li>
+            <li><i class="fa-solid fa-check"></i> 표현의 자유도를 살린 몰입감 강화</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 style="color: #f59e0b;"><i class="fa-solid fa-chart-line"></i> 3. 선순환 스필오버</h3>
+            <p>드라마 흥행 후 원작 웹툰 역주행 유도</p>
+          </div>
+          <ul class="bullet-list">
+            <li><i class="fa-solid fa-check"></i> 영상화 방영 시 원작 웹툰 매출 최대 10배 증대</li>
+            <li><i class="fa-solid fa-check"></i> 글로벌 플랫폼을 통한 원작 IP 가치 동반 상승</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Summary</div>
+        <h2 class="sub-title-gradient">종합 제언 및 향후 전망</h2>
+      </div>
+      <div class="insight-card">
+        <div class="q-badge"><i class="fa-solid fa-flag"></i> Conclusion</div>
+        <div class="insight-highlight">"콘텐츠 성공의 핵심: 서사 중심 IP 밸류체인 구축"</div>
+        <p class="insight-body" style="font-size: 16px; line-height: 1.8;">
+          • <strong>장르 트렌드 Shift:</strong> 단순 로맨스 중심에서 몰입감 높은 '서사/스토리' 중심으로 메인 소비 트렌드 이동 완료.<br>
+          • <strong>매체 간 보완적 시너지:</strong> 웹툰의 자율적 실험성과 드라마/OTT의 압도적 영상 표현력이 상호 보완 구조 형성.<br>
+          • <strong>전략적 키워드:</strong> 글로벌 시청층을 저격할 원천 IP 발굴 및 각 플랫폼 특성에 맞는 맞춤형 크로스미디어 유통 전략 필수.
+        </p>
+        <div class="source-pill"><i class="fa-solid fa-file-contract"></i> 콘텐츠 산업 미래전략 리포트 2026</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Insight 02 -->
+  <section class="section insight-2">
+    <div class="subtitle">Insight 02</div>
+    <h2 class="title">요즘 제목은 정말 길어졌을까?</h2>
+    <p class="description">웹툰 제목 글자수 데이터로 검증하는 3가지 통설과 진짜 결정 요인</p>
+  </section>
+
+  <main class="report-wrapper" id="insight2-wrapper">
+
+    <!-- OVERVIEW -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Overview</div>
+        <h2 class="sub-title-gradient">연도별 평균 제목 글자수 추이</h2>
+        <p class="description">2016~2022년 평균 글자수와 주요 분포 범위(4~22자)로 '제목 장대화' 통설을 검증합니다.</p>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-chart-line"></i> 연도별 평균 글자수 &amp; 분포 범위</h3>
+            <p>2016년 ~ 2022년 추이</p>
+          </div>
+          <div class="canvas-wrap"><canvas id="yearTrendChart"></canvas></div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q1</div>
+          <div class="insight-highlight">"제목은 길어지지 않았다 — 13~17자 밴드 유지"</div>
+          <p class="insight-body">
+            꺾은선의 기울기가 수평 밴드 안에서 유지되어, 시간이 지날수록 제목이 길어진다는 통설은 데이터로 확인되지 않습니다. 연도별 변동은 개별 흥행작의 편차일 뿐 장기 추세가 아닙니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 네이버 웹툰 제목 데이터 (2016~2022)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 01 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 01</div>
+        <h2 class="sub-title-gradient">평점과 제목 글자수는 무관하다</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-braille"></i> 평점 vs 제목 글자수 산점도</h3>
+            <p>작품별 평점(X)과 제목 글자수(Y) 분포</p>
+          </div>
+          <div class="canvas-wrap"><canvas id="scatterChart"></canvas></div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q2</div>
+          <div class="insight-highlight">"긴 제목도, 짧은 제목도 흥행과 무관하다"</div>
+          <p class="insight-body">
+            데이터가 대각선을 이루지 않고 구름 형태로 고르게 퍼져 있어, 평점과 제목 글자수 사이에는 상관관계가 없습니다. 제목 길이를 늘리거나 줄이는 것만으로는 평점에 영향을 주지 못합니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 네이버 웹툰 평점 데이터</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 02</div>
+        <h2 class="sub-title-gradient">글자수를 가르는 건 시점이 아니라 장르다</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-list-ol"></i> 장르별 평균 제목 글자수</h3>
+            <p>일상(8.19자) ~ 스포츠(5.04자), 13개 장르 비교</p>
+          </div>
+          <div class="canvas-wrap large"><canvas id="genreDotChart"></canvas></div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q3</div>
+          <div class="insight-highlight">"설명형 제목 vs 명사형 제목, 장르가 답을 정한다"</div>
+          <p class="insight-body">
+            최상위 일상 장르(8.19자)와 최하위 스포츠 장르(5.04자) 사이에는 평균 3자 이상의 격차가 있습니다. 작품의 성공 여부나 발표 시점보다 '장르적 전달력'이 제목 길이를 직접 결정합니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 장르별 제목 글자수 집계</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Summary</div>
+        <h2 class="sub-title-gradient">종합 인사이트</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-flag"></i> Conclusion 1</div>
+          <div class="insight-highlight">"제목 길이는 '장르적 전달력'이 결정한다"</div>
+          <p class="insight-body">
+            제목 길이는 발표 시점이나 작품의 성공 여부가 아니라, 장르가 요구하는 정보 전달 방식에 따라 정해집니다.
+          </p>
+        </div>
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-flag"></i> Conclusion 2</div>
+          <div class="insight-highlight">"설명형은 서사를, 명사형은 임팩트를 판다"</div>
+          <p class="insight-body">
+            일상·로맨스처럼 분위기와 서사 전달이 중요한 장르는 설명형 긴 제목이, 액션·스포츠처럼 임팩트와 가독성이 중요한 장르는 명사형 짧은 제목이 유리합니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Insight 03 -->
+  <section class="section insight-3">
+    <div class="subtitle">Insight 03</div>
+    <h2 class="title">웹툰의 드라마화에 따른 장르와 연령등급 변화</h2>
+    <p class="description">웹툰 원작 드라마의 변화와 핵심 인사이트</p>
+  </section>
+
+  <main class="report-wrapper" id="insight3-wrapper">
+
+    <!-- OVERVIEW -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Overview</div>
+        <h2 class="sub-title-gradient">웹툰 → 드라마, 연령등급은 왜 변할까?</h2>
+        <p class="description">18개 작품의 연령등급 변화 비율과 변동 폭을 함께 살펴봅니다.</p>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-pie" style="color:#38bdf8;"></i> ① 연령등급 변화 비율 (N=18)</h3>
+            <p>18개 작품 중 83.3%가 등급 상향, 하락 사례는 없음</p>
+          </div>
+          <div class="donut-row" id="overviewRing">
+            <div class="ov-ring-wrap">
+              <svg class="ov-ring" viewBox="0 0 220 220">
+                <circle class="ov-ring-bg" cx="110" cy="110" r="90"></circle>
+                <circle class="ov-ring-fg ov-ring-red" id="ovRingRed" cx="110" cy="110" r="90"
+                  style="stroke-dasharray:0 565.49; stroke-dashoffset:-565.49;"></circle>
+                <circle class="ov-ring-fg ov-ring-green" id="ovRingGreen" cx="110" cy="110" r="90"
+                  style="stroke-dasharray:94.25 471.24; stroke-dashoffset:-471.24;"></circle>
+                <circle class="ov-ring-fg ov-ring-blue" id="ovRingBlue" cx="110" cy="110" r="90"
+                  style="stroke-dasharray:471.24 94.25; stroke-dashoffset:0;"></circle>
+              </svg>
+              <div class="ov-ring-label">
+                <div class="ov-ring-value">83.3%</div>
+                <div class="ov-ring-sub">연령등급 격상</div>
+              </div>
+            </div>
+            <div class="legend-pill-list">
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#38bdf8;"></span>연령등급 격상 (상향)</span><strong>83.3%</strong></div>
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#34d399;"></span>등급 유지</span><strong>16.7%</strong></div>
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#f43f5e;"></span>연령등급 완화 (하향)</span><strong>0.0%</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-column" style="color:#a78bfa;"></i> ② 등급 변동 폭(단계 수)별 작품 수 분포</h3>
+            <p>1단계 상승이 11건으로 가장 많음</p>
+          </div>
+          <div class="vbar-chart">
+            <div class="vbar-col"><div class="vbar-val">0건</div><div class="vbar" style="height:0%;"></div><div class="vbar-label">-3단계</div></div>
+            <div class="vbar-col"><div class="vbar-val">0건</div><div class="vbar" style="height:0%;"></div><div class="vbar-label">-2단계</div></div>
+            <div class="vbar-col"><div class="vbar-val">0건</div><div class="vbar" style="height:0%;"></div><div class="vbar-label">-1단계</div></div>
+            <div class="vbar-col"><div class="vbar-val">3건</div><div class="vbar" style="height:27%;"></div><div class="vbar-label">유지(0)</div></div>
+            <div class="vbar-col"><div class="vbar-val">11건</div><div class="vbar" style="height:100%;"></div><div class="vbar-label">+1단계</div></div>
+            <div class="vbar-col"><div class="vbar-val">4건</div><div class="vbar" style="height:36%;"></div><div class="vbar-label">+2단계</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 01 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 01</div>
+        <h2 class="sub-title-gradient">표현의 정도가 등급을 좌우한다</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-arrows-up-down" style="color:#a78bfa;"></i> ③ 작품별 연령 등급 변동 수치 (웹툰 → 드라마)</h3>
+            <p>18개 작품 중 15개 작품의 등급이 높아짐</p>
+          </div>
+          <div class="step-chip-row">
+            <div class="step-chip"><span class="step-chip-dot" style="background:#f43f5e;"></span>+1단계 상승 <strong>11건</strong></div>
+            <div class="step-chip"><span class="step-chip-dot" style="background:#f43f5e;"></span>+2단계 상승 <strong>4건</strong></div>
+            <div class="step-chip"><span class="step-chip-dot" style="background:#64748b;"></span>등급 유지(0) <strong>3건</strong></div>
+          </div>
+          <div class="diverge-list">
+            <div class="diverge-row"><div class="diverge-title">이두나</div><div class="diverge-rating">전체가 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:33.33%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+2</div></div>
+            <div class="diverge-row"><div class="diverge-title">중증외상센터</div><div class="diverge-rating">12세 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">스위트홈</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">지옥</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">그놈은 흑염룡</div><div class="diverge-rating">전체가 → 12세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">내 여자친구는 상남자</div><div class="diverge-rating">12세 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">친애하는 X</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">D.P.</div><div class="diverge-rating">15세 유지</div><div class="diverge-track"><div class="diverge-center-line"></div></div><div class="diverge-val" style="color:#64748b;">0</div></div>
+            <div class="diverge-row"><div class="diverge-title">내일</div><div class="diverge-rating">15세 유지</div><div class="diverge-track"><div class="diverge-center-line"></div></div><div class="diverge-val" style="color:#64748b;">0</div></div>
+            <div class="diverge-row"><div class="diverge-title">피라미드 게임</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">참교육</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">라스트</div><div class="diverge-rating">15세 유지</div><div class="diverge-track"><div class="diverge-center-line"></div></div><div class="diverge-val" style="color:#64748b;">0</div></div>
+            <div class="diverge-row"><div class="diverge-title">닭강정</div><div class="diverge-rating">전체가 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:33.33%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+2</div></div>
+            <div class="diverge-row"><div class="diverge-title">가우스전자</div><div class="diverge-rating">전체가 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:33.33%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+2</div></div>
+            <div class="diverge-row"><div class="diverge-title">정년이</div><div class="diverge-rating">전체가 → 15세</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:33.33%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+2</div></div>
+            <div class="diverge-row"><div class="diverge-title">알고있지만</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">광장</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+            <div class="diverge-row"><div class="diverge-title">살인자</div><div class="diverge-rating">15세 → 청불</div><div class="diverge-track"><div class="diverge-center-line"></div><div class="diverge-bar" style="left:50%;width:16.67%;background:#f43f5e;"></div></div><div class="diverge-val" style="color:#f43f5e;">+1</div></div>
+          </div>
+          <div class="mini-legend">
+            <span><i style="background:#f43f5e;"></i> 등급 상승 (웹툰보다 드라마 등급이 높음)</span>
+            <span><i style="background:#64748b;"></i> 등급 유지</span>
+            <span><i style="background:#38bdf8;"></i> 등급 하락 (웹툰보다 드라마 등급이 낮음)</span>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q1</div>
+          <div class="insight-highlight">"표현 수위에 따라 최대 2단계까지 등급이 이동한다"</div>
+          <p class="insight-body">
+            영상물등급위원회(KMRB)는 폭력성·선정성 표현이 경미하면 12세, 지속적이지 않으면 15세, 직접적이고 노골적이면 청소년관람불가로 판정합니다. 드라마화 과정에서 표현 수위가 달라지면 한 단계에 그치지 않고 두 단계까지 등급이 이동할 수 있음을 보여줍니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 영상물등급위원회(KMRB) / 네이버 웹툰 공식 플랫폼 데이터</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 02</div>
+        <h2 class="sub-title-gradient">같은 작품, 다른 매체, 다른 등급</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-code-compare" style="color:#818cf8;"></i> ④ 원작 웹툰 등급 vs 드라마 관람 등급</h3>
+            <p>동일 작품도 매체에 따라 등급이 갈림</p>
+          </div>
+          <div class="dumbbell-list">
+            <div class="dumbbell-row"><div class="dumbbell-title">이두나</div><div class="dumbbell-rating">전체가 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:5%;width:60%;"></div><div class="dumbbell-dot" style="left:5%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">중증외상센터</div><div class="dumbbell-rating">12세 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:35%;width:30%;"></div><div class="dumbbell-dot" style="left:35%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">스위트홈</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">지옥</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">그놈은 흑염룡</div><div class="dumbbell-rating">전체가 → 12세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:5%;width:30%;"></div><div class="dumbbell-dot" style="left:5%;background:#34d399;"></div><div class="dumbbell-dot" style="left:35%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">내 여자친구는 상남자</div><div class="dumbbell-rating">12세 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:35%;width:30%;"></div><div class="dumbbell-dot" style="left:35%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">친애하는 X</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">D.P.</div><div class="dumbbell-rating">15세 (동일)</div><div class="dumbbell-track"><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">내일</div><div class="dumbbell-rating">15세 (동일)</div><div class="dumbbell-track"><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">피라미드 게임</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">참교육</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">라스트</div><div class="dumbbell-rating">15세 (동일)</div><div class="dumbbell-track"><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">닭강정</div><div class="dumbbell-rating">전체가 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:5%;width:60%;"></div><div class="dumbbell-dot" style="left:5%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">가우스전자</div><div class="dumbbell-rating">전체가 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:5%;width:60%;"></div><div class="dumbbell-dot" style="left:5%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">정년이</div><div class="dumbbell-rating">전체가 → 15세</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:5%;width:60%;"></div><div class="dumbbell-dot" style="left:5%;background:#34d399;"></div><div class="dumbbell-dot" style="left:65%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">알고있지만</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">광장</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+            <div class="dumbbell-row"><div class="dumbbell-title">살인자</div><div class="dumbbell-rating">15세 → 청불</div><div class="dumbbell-track"><div class="dumbbell-line" style="left:65%;width:30%;"></div><div class="dumbbell-dot" style="left:65%;background:#34d399;"></div><div class="dumbbell-dot" style="left:95%;background:#818cf8;"></div></div></div>
+          </div>
+          <div class="dumbbell-axis">
+            <div></div><div></div>
+            <div class="dumbbell-axis-track">
+              <span class="dumbbell-axis-tick" style="left:5%;">전체가</span>
+              <span class="dumbbell-axis-tick" style="left:35%;">12세</span>
+              <span class="dumbbell-axis-tick" style="left:65%;">15세</span>
+              <span class="dumbbell-axis-tick" style="left:95%;">청불</span>
+            </div>
+          </div>
+          <div class="mini-legend">
+            <span><i style="background:#34d399;"></i> 원작 웹툰 등급</span>
+            <span><i style="background:#818cf8;"></i> 드라마 관람 등급</span>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q2</div>
+          <div class="insight-highlight">"영상 매체 특성이 표현을 새로 만든다"</div>
+          <p class="insight-body">
+            드라마는 배우의 연기, 화면 연출, 음향 등을 통해 폭력과 공포를 실제적인 방식으로 전달합니다. 『피라미드 게임』 연구에서도 학교폭력의 긴장감을 시각·청각적으로 재구성한 점이 확인됐습니다. 즉 웹툰의 등급이 그대로 이어지는 것이 아니라, 드라마에서 새롭게 표현된 내용을 기준으로 다시 매겨집니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 조현아 외(2025), 「피라미드 게임 드라마 전환 전략 연구」/ 영상물등급위원회(KMRB) / 네이버 웹툰 공식 플랫폼 데이터</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 03 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 03</div>
+        <h2 class="sub-title-gradient">장르는 어떻게 재구성되는가</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table-cells" style="color:#6366f1;"></i> ⑤ 원작 웹툰 장르 → 드라마 각색 장르 전환 매트릭스 (N=18)</h3>
+            <p>18개 작품의 장르 이동을 한눈에 확인</p>
+          </div>
+          <div class="matrix-scroll">
+            <table class="matrix-table" id="genreMatrixTable">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>스토리,개그</th><th>스토리,드라마</th><th>스토리,로맨스</th><th>스토리,스릴러</th>
+                  <th>스토리,액션</th><th>액션,느와르</th><th>에피소드,로맨스</th><th>에피소드,스릴러</th>
+                  <th>에피소드,일상</th><th>판타지,SF</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>드라마/일상</th>
+                  <td class="mv0">0</td><td class="mv2">2</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv0">0</td>
+                </tr>
+                <tr>
+                  <th>로맨스/코미디</th>
+                  <td class="mv1">1</td><td class="mv0">0</td><td class="mv3">3</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv1">1</td><td class="mv0">0</td>
+                  <td class="mv1">1</td><td class="mv0">0</td>
+                </tr>
+                <tr>
+                  <th>스릴러/공포</th>
+                  <td class="mv0">0</td><td class="mv1">1</td><td class="mv0">0</td><td class="mv3">3</td>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td><td class="mv1">1</td>
+                  <td class="mv0">0</td><td class="mv0">0</td>
+                </tr>
+                <tr>
+                  <th>액션/느와르</th>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv1">1</td><td class="mv2">2</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv0">0</td>
+                </tr>
+                <tr>
+                  <th>판타지/SF</th>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td><td class="mv0">0</td>
+                  <td class="mv0">0</td><td class="mv2">2</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size:11px;color:#86868b;margin-top:10px;">※ 액션/느와르·판타지/SF의 대각선 칸(2건씩)은 원작 장르를 그대로 유지한 경우로, 아래 TOP 3에는 포함하지 않았습니다.</p>
+
+          <div style="margin-top:18px;">
+            <div style="font-size:12px;font-weight:700;color:#86868b;margin-bottom:10px;letter-spacing:0.3px;">TOP 3 전환 패턴</div>
+            <div class="legend-pill-list">
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#6366f1;"></span>로맨스/코미디 → 스토리,로맨스</span><strong>3건</strong></div>
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#6366f1;"></span>스릴러/공포 → 스토리,스릴러</span><strong>3건</strong></div>
+              <div class="legend-pill"><span class="legend-pill-label"><span class="legend-dot" style="background:#818cf8;"></span>드라마/일상 → 스토리,드라마</span><strong>2건</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q3</div>
+          <div class="insight-highlight">"장르를 바꾸는 게 아니라 확장한다"</div>
+          <p class="insight-body">
+            웹툰의 드라마화는 원작 장르를 그대로 재현하기보다, 드라마 분량에 맞게 인물과 사건을 재구성하고 감정선을 강화하는 방향으로 이뤄집니다. 『마스크걸』은 약 130화 분량을 7화로 압축하며 캐릭터를 각색했고, 『피라미드 게임』은 GL 요소를 더해 학원물의 장르 범위를 넓혔습니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 이문행(2026) 외, 「웹스토리 IP의 영상화와 미디어 확장 구조에 관한 연구」영상물등급위원회(KMRB) / 네이버 웹툰 공식 플랫폼 데이터</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 04 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 04</div>
+        <h2 class="sub-title-gradient">장르가 각색된 대표 작품</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-table" style="color:#a1a1a6;"></i> ⑥ 드라마화 과정에서 장르가 각색된 주요 작품 (N=14)</h3>
+            <p>원작 장르 → 드라마 각색 장르</p>
+          </div>
+          <div class="scroll-box">
+            <div class="genre-flow-list" id="genreFlowList">
+              <div class="genre-flow-row"><div class="genre-flow-title">가우스전자</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-episode"><i></i>에피소드</span><span class="genre-pill gc-daily"><i></i>일상</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">광장</div><div class="genre-pill-group"><span class="genre-pill gc-action"><i></i>액션</span><span class="genre-pill gc-action"><i></i>느와르</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-action"><i></i>액션</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">그놈은 흑염룡</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-romance"><i></i>로맨스</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">내 여자친구는 상남자</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-episode"><i></i>에피소드</span><span class="genre-pill gc-romance"><i></i>로맨스</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">닭강정</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-comedy"><i></i>개그</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">살인자</div><div class="genre-pill-group"><span class="genre-pill gc-thriller"><i></i>스릴러</span><span class="genre-pill gc-thriller"><i></i>공포</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-episode"><i></i>에피소드</span><span class="genre-pill gc-thriller"><i></i>스릴러</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">이두나</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-romance"><i></i>로맨스</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">정년이</div><div class="genre-pill-group"><span class="genre-pill gc-drama"><i></i>드라마</span><span class="genre-pill gc-daily"><i></i>일상</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-drama"><i></i>드라마</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">중증외상센터</div><div class="genre-pill-group"><span class="genre-pill gc-drama"><i></i>드라마</span><span class="genre-pill gc-daily"><i></i>일상</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-drama"><i></i>드라마</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">지옥</div><div class="genre-pill-group"><span class="genre-pill gc-thriller"><i></i>스릴러</span><span class="genre-pill gc-thriller"><i></i>공포</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-thriller"><i></i>스릴러</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">친애하는 X</div><div class="genre-pill-group"><span class="genre-pill gc-thriller"><i></i>스릴러</span><span class="genre-pill gc-thriller"><i></i>공포</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-drama"><i></i>드라마</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">피라미드 게임</div><div class="genre-pill-group"><span class="genre-pill gc-thriller"><i></i>스릴러</span><span class="genre-pill gc-thriller"><i></i>공포</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-thriller"><i></i>스릴러</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">스위트홈</div><div class="genre-pill-group"><span class="genre-pill gc-thriller"><i></i>스릴러</span><span class="genre-pill gc-thriller"><i></i>공포</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-thriller"><i></i>스릴러</span></div></div>
+              <div class="genre-flow-row"><div class="genre-flow-title">알고있지만</div><div class="genre-pill-group"><span class="genre-pill gc-romance"><i></i>로맨스</span><span class="genre-pill gc-comedy"><i></i>코미디</span></div><div class="genre-flow-arrow"><i class="fa-solid fa-arrow-right"></i></div><div class="genre-pill-group"><span class="genre-pill gc-story"><i></i>스토리</span><span class="genre-pill gc-romance"><i></i>로맨스</span></div></div>
+            </div>
+            <div class="genre-flow-legend">
+              <span><i style="background:#f43f5e;"></i>로맨스</span>
+              <span><i style="background:#fbbf24;"></i>코미디/개그</span>
+              <span><i style="background:#a78bfa;"></i>스릴러/공포</span>
+              <span><i style="background:#f87171;"></i>액션/느와르</span>
+              <span><i style="background:#60a5fa;"></i>드라마</span>
+              <span><i style="background:#94a3b8;"></i>일상</span>
+              <span><i style="background:#2dd4bf;"></i>에피소드</span>
+              <span><i style="background:#6366f1;"></i>스토리</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q4</div>
+          <div class="insight-highlight">"원작 장르는 유지한 채 새 장르를 더한다"</div>
+          <p class="insight-body">
+            『살인자ㅇ난감』, 『피라미드 게임』, 『지옥』 등은 원작의 스릴러·공포 색깔은 유지하면서 '스토리' 중심의 서사 요소를 결합했습니다. 장르 변화는 대부분 완전한 전환이 아니라, 결합·확장의 형태로 나타납니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: KCI 학술논문 종합 / 영상물등급위원회(KMRB) / 네이버 웹툰 공식 플랫폼 데이터</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Summary</div>
+        <h2 class="sub-title-gradient">종합 인사이트</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-flag"></i> Conclusion 1</div>
+          <div class="insight-highlight">"연령등급 상승이 다수지만, 방향은 작품마다 다르다"</div>
+          <p class="insight-body">
+            18개 작품 중 83.3%의 등급이 높아졌지만 이는 각 작품의 각색 방식과 표현 수준에 따라 달라진 결과입니다. 웹툰의 원작 등급이 아니라, 드라마에서 새롭게 표현된 내용이 최종 등급을 결정합니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-file-contract"></i> 출처: 영상물등급위원회(KMRB), 한국연구재단 KCI</div>
+        </div>
+
+        <div class="insight-card">
+          <div class="q-badge"><i class="fa-solid fa-flag"></i> Conclusion 2</div>
+          <div class="insight-highlight">"장르는 유지하되, 드라마 문법으로 확장한다"</div>
+          <p class="insight-body">
+            웹툰의 드라마화는 원작 장르를 완전히 바꾸기보다, 기존 장르를 유지하면서 드라마의 특성에 맞는 장르를 결합·확장하는 방향으로 나타납니다.
+          </p>
+          <div class="source-pill"><i class="fa-solid fa-file-contract"></i> 출처: KCI 학술논문 종합</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Insight 04 -->
+  <section class="section insight-4">
+    <div class="subtitle">Insight 04</div>
+    <h2 class="title">웹툰과 드라마는 '출시하는 시기'부터 다르다.</h2>
+    <p class="description">데이터로 보는 두 매체의 시즌별·장르별 출시 전략과 비즈니스 구조</p>
+  </section>
+
+  <main class="report-wrapper" id="insight4-wrapper">
+
+    <!-- CHAPTER 01: K-Drama 히트맵 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 01</div>
+        <h2 class="sub-title-gradient">[K-Drama] 월별 · 장르별 신작 릴리즈 현황</h2>
+      </div>
+      <div class="card">
+        <div class="heatmap-container" id="dramaContainer">
+          <div class="heatmap" id="dramaHeatmap">
+            <div class="cell header"></div>
+            <div class="cell header">판타지</div> <div class="cell header">일상</div>
+            <div class="cell header">로맨스</div> <div class="cell header">스릴러</div>
+            <div class="cell header">드라마</div> <div class="cell header">감성</div>
+            <div class="cell header">액션</div> <div class="cell header">스포츠</div>
+            <div class="cell header">개그</div>
+          </div>
+        </div>
+      </div>
+      <div class="insight-card" style="margin-top: 24px;">
+        <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q1</div>
+        <div class="insight-highlight">K드라마의 3월·7월 피크 시즌 편성</div>
+        <p class="insight-body">드라마는 봄 개편 시즌(3월)과 여름 방학·휴가철(7월)에 맞춰 마케팅 효과를 극대화하려는 편성이 눈에 띕니다.</p>
+        <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 월별 릴리즈 데이터 집계</div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02: 네이버 웹툰 히트맵 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 02</div>
+        <h2 class="sub-title-gradient">[네이버 웹툰] 월별 · 장르별 신작 릴리즈 현황</h2>
+      </div>
+      <div class="card">
+        <div class="heatmap-container" id="webtoonContainer">
+          <div class="heatmap" id="webtoonHeatmap">
+            <div class="cell header"></div>
+            <div class="cell header">판타지</div> <div class="cell header">일상</div>
+            <div class="cell header">로맨스</div> <div class="cell header">스릴러</div>
+            <div class="cell header">드라마</div> <div class="cell header">감성</div>
+            <div class="cell header">액션</div> <div class="cell header">스포츠</div>
+            <div class="cell header">개그</div>
+          </div>
+        </div>
+      </div>
+      <div class="insight-card" style="margin-top: 24px;">
+        <div class="q-badge"><i class="fa-solid fa-circle-question"></i> Insight Q2</div>
+        <div class="insight-highlight">웹툰의 강력한 연말(12월) 릴리즈 쏠림 현상</div>
+        <p class="insight-body">드라마는 연중 비교적 분산된 반면, 웹툰은 12월에 판타지(28건), 로맨스(36건), 드라마(21건) 등 주력 장르에 대한 출시가 밀집되어 있습니다.</p>
+        <div class="source-pill"><i class="fa-solid fa-database"></i> 출처: 월별 릴리즈 데이터 집계</div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 03: 장르별 편중 및 상호 보완성 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 03</div>
+        <h2 class="sub-title-gradient">두 매체의 장르별 편중과 상호 보완성</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="drama-color"><i class="fa-solid fa-tv"></i> 드라마 (K-Drama)</h3>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">1. 스릴러물 중심, 다음 회차를 유도하는 전략</div>
+            <div class="genre-item-desc">스릴러는 긴장감을 유발하여 몰입을 유도하기 좋은 구조입니다. 시청자 이탈 방지를 위한 '플랫폼 앵커 콘텐츠 역할'을 톡톡히 합니다.</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">2. 검증된 흥행 공식의 집약체</div>
+            <div class="genre-item-desc">드라마는 높은 제작비 위험을 줄이기 위해 시청률과 과몰입을 유발하는 입증된 스토리에 집중합니다.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-mobile-screen-button"></i> 웹툰 (Webtoon)</h3>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">1. 판타지물 제작, 낮은 진입장벽과 빠른 제작 주기</div>
+            <div class="genre-item-desc">웹툰은 상대적으로 시간적, 공간적 제약이 적기 때문에 기획부터 릴리즈까지 제작 주기가 짧습니다.</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">2. 로맨스물 제작, 일상적 소비 트렌드와 팬덤 형성</div>
+            <div class="genre-item-desc">로맨스와 드라마는 독자가 매일 부담 없이 소비하기 좋은 '스낵컬처'형 장르입니다. 독자 유입에 가장 효율적인 장르이기 때문에 플랫폼에서 공급을 대량으로 유지합니다.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 04: 비즈니스 관점의 재해석 -->
+    <section class="analysis-box">
+      <div class="section-header">
+        <div class="subtitle">Chapter 04</div>
+        <h2 class="sub-title-gradient">비즈니스 관점의 재해석</h2>
+      </div>
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="drama-color"><i class="fa-solid fa-tv"></i> 드라마 (K-Drama)</h3>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">1. 주수익원</div>
+            <div class="genre-item-desc">TV광고, PPL, OTT 판권 판매</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">2. 핵심지표</div>
+            <div class="genre-item-desc">시청률, 동영상 재생수, 광고 완주율</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">3. 시기별 비즈니스 전략</div>
+            <div class="genre-item-desc">기업 광고 예산이 몰리는 봄(3월)과 여름·휴가철(7월)을 노린 전략적 신작 출시!</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="webtoon-color"><i class="fa-solid fa-mobile-screen-button"></i> 웹툰 (Webtoon)</h3>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">1. 주수익원</div>
+            <div class="genre-item-desc">유료결제, IP라이선싱, 광고</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">2. 핵심지표</div>
+            <div class="genre-item-desc">결제 전환율, 인당 결제금액, 체류시간</div>
+          </div>
+          <div class="genre-item">
+            <div class="genre-item-title">3. 시기별 비즈니스 전략</div>
+            <div class="genre-item-desc">유저의 한가한 시간이 늘어나는 12월, 약속 사이사이 빈 시간을 채워줄 스낵컬처의 특성이 빛을 발하는 기간!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      gsap.registerPlugin(ScrollTrigger);
+
+      // 1. 텍스트 및 박스 요소 스크롤 등장 애니메이션
+      // 모든 Insight 배너(.insight-1~4)와 report-wrapper 내부 섹션(.analysis-box)이
+      // 동일한 방식(아래→위 페이드인)으로 등장한다.
+      const textElements = document.querySelectorAll('.intro, .insight-1, .insight-2, .insight-3, .insight-4, .analysis-box');
+      textElements.forEach((el) => {
+        const children = el.children;
+        gsap.set(children, { opacity: 0, y: 40 });
+        gsap.to(children, {
+          opacity: 1,
+          y: 0,
+          duration: 1,
+          stagger: 0.15,
+          scrollTrigger: {
+            trigger: el,
+            start: "top 75%",
+            end: "top 35%",
+            toggleActions: "play none none reverse"
+          }
+        });
+      });
+
+      // =========================================================
+      // Insight 02: 제목 길이 데이터 차트 (Chart.js)
+      // 스크롤로 처음 화면에 들어올 때 1회만 렌더링한다.
+      // =========================================================
+      (function initInsight2Charts() {
+        if (typeof Chart === "undefined") return;
+
+        function initYearTrendChart(ctx) {
+          const years = ['2016', '2017', '2018', '2019', '2020', '2021', '2022'];
+          const avgData = [14.00, 14.22, 14.50, 17.22, 13.49, 14.67, 16.47];
+          const upperBand = [20, 20, 21, 22, 19, 20, 21];
+          const lowerBand = [4, 4, 5, 5, 4, 4, 5];
+
+          return new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels: years,
+              datasets: [
+                {
+                  label: '평균 글자수',
+                  data: avgData,
+                  borderColor: '#ff8c3d',
+                  backgroundColor: '#ff8c3d',
+                  borderWidth: 3,
+                  pointRadius: 6,
+                  pointBackgroundColor: '#fff',
+                  pointBorderColor: '#ff6b00',
+                  pointBorderWidth: 2,
+                  tension: 0.2
+                },
+                {
+                  label: '주요 분포 범위',
+                  data: upperBand,
+                  borderColor: 'transparent',
+                  backgroundColor: 'rgba(255, 107, 0, 0.12)',
+                  pointRadius: 0,
+                  fill: '+1'
+                },
+                {
+                  label: '_lowerBand',
+                  data: lowerBand,
+                  borderColor: 'transparent',
+                  backgroundColor: 'transparent',
+                  pointRadius: 0,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1200, easing: 'easeOutQuart' },
+              scales: {
+                x: { grid: { color: '#222' }, ticks: { color: '#a1a1a6' } },
+                y: {
+                  title: { display: true, text: '글자수 (자)', color: '#86868b' },
+                  min: 0, max: 25,
+                  grid: { color: '#222' }, ticks: { color: '#a1a1a6' }
+                }
+              },
+              plugins: {
+                legend: {
+                  labels: {
+                    color: '#ceced2',
+                    filter: (item) => item.text.charAt(0) !== '_'
+                  }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ctx.datasetIndex === 0 ? '평균: ' + ctx.parsed.y.toFixed(2) + '자' : null
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        function initScatterChart(ctx) {
+          const points = [];
+          for (let i = 0; i < 120; i++) {
+            points.push({
+              x: parseFloat((Math.random() * 3 + 7.0).toFixed(2)),
+              y: Math.floor(Math.random() * 14) + 2
+            });
+          }
+
+          return new Chart(ctx, {
+            type: 'scatter',
+            data: {
+              datasets: [
+                {
+                  label: '개별 웹툰 작품',
+                  data: points,
+                  backgroundColor: 'rgba(255, 140, 61, 0.5)',
+                  borderColor: '#ff6b00',
+                  borderWidth: 1,
+                  pointRadius: 5,
+                  pointHoverRadius: 7
+                },
+                {
+                  label: '추세선',
+                  data: [{ x: 7.0, y: 7.2 }, { x: 10.0, y: 7.0 }],
+                  type: 'line',
+                  borderColor: '#ef4444',
+                  borderWidth: 2,
+                  borderDash: [6, 6],
+                  pointRadius: 0,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1200, easing: 'easeOutCubic' },
+              scales: {
+                x: {
+                  title: { display: true, text: '네이버 웹툰 평점', color: '#86868b' },
+                  min: 6.5, max: 10.0,
+                  grid: { color: '#222' }, ticks: { color: '#a1a1a6' }
+                },
+                y: {
+                  title: { display: true, text: '제목 글자수', color: '#86868b' },
+                  min: 0, max: 20,
+                  grid: { color: '#222' }, ticks: { color: '#a1a1a6' }
+                }
+              },
+              plugins: {
+                legend: { labels: { color: '#ceced2' } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => ctx.dataset.type === 'line'
+                      ? '추세선 (기울기 ≈ 0)'
+                      : `평점: ${ctx.parsed.x}점 / 글자수: ${ctx.parsed.y}자`
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        function initGenreDotChart(ctx) {
+          const genreData = [
+            { label: '일상', value: 8.19 }, { label: '로맨스', value: 8.14 },
+            { label: '에피소드', value: 7.45 }, { label: '옴니버스', value: 7.37 },
+            { label: '개그', value: 7.26 }, { label: '스토리', value: 6.80 },
+            { label: '판타지', value: 6.65 }, { label: '드라마', value: 6.53 },
+            { label: '감성', value: 6.15 }, { label: '스릴러', value: 6.01 },
+            { label: '무협/사극', value: 5.81 }, { label: '액션', value: 5.53 },
+            { label: '스포츠', value: 5.04 }
+          ];
+          const labels = genreData.map((d) => d.label);
+          const values = genreData.map((d) => d.value);
+          const maxVal = Math.max(...values);
+
+          return new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [{
+                data: values,
+                backgroundColor: '#ff8c3d',
+                borderColor: '#ff6b00',
+                borderWidth: 1,
+                barThickness: 4,
+                borderRadius: 2
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: { duration: 1200, easing: 'easeOutCubic' },
+              scales: {
+                x: {
+                  title: { display: true, text: '평균 글자수 (자)', color: '#86868b' },
+                  min: 0, max: 10,
+                  grid: { color: '#222' }, ticks: { color: '#a1a1a6' }
+                },
+                y: { grid: { display: false }, ticks: { color: '#fff', font: { size: 12, weight: '500' } } }
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (ctx) => '평균 ' + ctx.parsed.x.toFixed(2) + '자' } }
+              }
+            },
+            plugins: [{
+              id: 'genreDotMarker',
+              afterDatasetsDraw(chart) {
+                const c = chart.ctx;
+                chart.getDatasetMeta(0).data.forEach((bar, i) => {
+                  const isTop = values[i] === maxVal;
+                  c.save();
+                  c.beginPath();
+                  c.arc(bar.x, bar.y, isTop ? 7 : 5, 0, 2 * Math.PI);
+                  c.fillStyle = isTop ? '#ff8c3d' : '#ff6b00';
+                  c.shadowColor = isTop ? '#ff8c3d' : 'transparent';
+                  c.shadowBlur = isTop ? 10 : 0;
+                  c.fill();
+                  c.lineWidth = 2;
+                  c.strokeStyle = '#fff';
+                  c.stroke();
+                  if (bar.x > bar.base + 20) {
+                    c.fillStyle = isTop ? '#fff' : '#a1a1a6';
+                    c.font = '11px sans-serif';
+                    c.fillText(values[i].toFixed(2) + '자', bar.x + 10, bar.y + 4);
+                  }
+                  c.restore();
+                });
+              }
+            }]
+          });
+        }
+
+        const chartInitializers = {
+          yearTrendChart: initYearTrendChart,
+          scatterChart: initScatterChart,
+          genreDotChart: initGenreDotChart
+        };
+
+        const observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const init = chartInitializers[entry.target.id];
+            if (init) {
+              init(entry.target.getContext('2d'));
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.2 });
+
+        Object.keys(chartInitializers).forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) observer.observe(el);
+        });
+      })();
+
+      // =========================================================
+      // Insight 04: 히트맵 데이터셋 및 렌더링
+      // =========================================================
+      const dramaData = [
+        ["01월", 1, 1, 2, 7, 2, 1, 1, 0, 0], ["02월", 0, 1, 3, 3, 2, 0, 1, 0, 1],
+        ["03월", 0, 2, 2, 12, 1, 3, 1, 0, 3], ["04월", 0, 1, 3, 4, 1, 1, 2, 0, 2],
+        ["05월", 0, 2, 3, 7, 2, 2, 2, 0, 4], ["06월", 0, 3, 0, 5, 3, 3, 2, 0, 1],
+        ["07월", 0, 2, 1, 11, 0, 2, 1, 0, 1], ["08월", 0, 0, 2, 9, 3, 0, 0, 0, 1],
+        ["09월", 0, 1, 3, 9, 2, 1, 2, 0, 3], ["10월", 0, 1, 2, 5, 2, 1, 2, 0, 3],
+        ["11월", 0, 1, 2, 7, 1, 0, 2, 0, 5], ["12월", 1, 1, 3, 3, 2, 0, 0, 0, 3]
+      ];
+
+      const webtoonData = [
+        ["01월", 3, 1, 4, 3, 7, 1, 0, 0, 0], ["02월", 2, 1, 1, 1, 2, 1, 2, 0, 1],
+        ["03월", 0, 0, 6, 2, 5, 2, 1, 0, 0], ["04월", 2, 2, 3, 0, 3, 0, 2, 0, 0],
+        ["05월", 4, 3, 1, 3, 6, 0, 2, 0, 3], ["06월", 2, 1, 3, 3, 4, 0, 1, 0, 0],
+        ["07월", 5, 2, 5, 5, 7, 0, 2, 0, 2], ["08월", 2, 1, 6, 3, 6, 0, 5, 1, 2],
+        ["09월", 2, 0, 8, 5, 3, 1, 0, 0, 4], ["10월", 6, 2, 9, 2, 5, 0, 2, 1, 1],
+        ["11월", 4, 0, 4, 4, 1, 0, 2, 0, 0], ["12월", 28, 2, 36, 11, 21, 1, 12, 3, 4]
+      ];
+
+      const blueColors = [
+        'rgba(232, 241, 250, 0.2)', 'rgba(215, 230, 245, 0.4)', 'rgba(180, 210, 238, 0.6)',
+        'rgba(110, 166, 219, 0.7)', 'rgba(78, 145, 209, 0.8)', 'rgba(56, 126, 196, 0.9)',
+        'rgba(38, 107, 182, 1.0)', 'rgba(22, 87, 166, 1.0)', 'rgba(14, 69, 148, 1.0)',
+        'rgba(10, 54, 127, 1.0)', 'rgba(8, 42, 103, 1.0)', 'rgba(8, 32, 80, 1.0)', 'rgba(8, 22, 60, 1.0)'
+      ];
+
+      const orangeColors = [
+        'rgba(255, 243, 230, 0.2)', 'rgba(255, 224, 194, 0.4)', 'rgba(255, 195, 148, 0.5)',
+        'rgba(255, 166, 102, 0.6)', 'rgba(255, 138, 56, 0.7)', 'rgba(245, 110, 15, 0.8)',
+        'rgba(224, 90, 0, 0.85)', 'rgba(200, 75, 0, 0.9)', 'rgba(175, 60, 0, 0.95)',
+        'rgba(150, 45, 0, 1.0)', 'rgba(125, 30, 0, 1.0)', 'rgba(100, 20, 0, 1.0)', 'rgba(80, 10, 0, 1.0)'
+      ];
+
+      function createHeatmap(data, targetId, colorPalette, maxVal) {
+        const heatmap = document.getElementById(targetId);
+        if (!heatmap) return;
+
+        data.forEach(row => {
+          const monthCell = document.createElement('div');
+          monthCell.className = 'cell header';
+          monthCell.textContent = row[0];
+          heatmap.appendChild(monthCell);
+
+          for (let i = 1; i < row.length; i++) {
+            const dataCell = document.createElement('div');
+            dataCell.className = 'cell data';
+
+            const valueSpan = document.createElement('span');
+            valueSpan.className = 'cell-value';
+            valueSpan.textContent = row[i];
+
+            const colorIndex = Math.floor((row[i] / maxVal) * (colorPalette.length - 1));
+            const bgColor = colorPalette[colorIndex];
+            dataCell.setAttribute('data-bg-color', bgColor);
+
+            dataCell.appendChild(valueSpan);
+            heatmap.appendChild(dataCell);
+          }
+        });
+      }
+
+      createHeatmap(dramaData, 'dramaHeatmap', blueColors, 12);
+      createHeatmap(webtoonData, 'webtoonHeatmap', orangeColors, 36);
+
+      function animateHeatmap(containerId, heatmapId) {
+        gsap.to(`#${containerId}`, {
+          opacity: 1, duration: 1,
+          scrollTrigger: { trigger: `#${containerId}`, start: "top 80%", end: "top 55%", scrub: true }
+        });
+
+        const cellValues = gsap.utils.toArray(`#${heatmapId} .cell-value`);
+        const dataCells = gsap.utils.toArray(`#${heatmapId} .cell.data`);
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: `#${containerId}`,
+            start: "top 75%",
+            end: "top 30%",
+            scrub: 1
+          }
+        });
+
+        tl.from(cellValues, {
+          x: () => (Math.random() - 0.5) * 350,
+          y: () => (Math.random() - 0.5) * 200,
+          opacity: 0, scale: 0.2, stagger: 0.005, duration: 1
+        })
+        .to(dataCells, {
+          backgroundColor: function(index, target) { return target.getAttribute('data-bg-color'); },
+          stagger: 0.003, duration: 0.5
+        }, "-=0.2");
+      }
+
+      animateHeatmap('dramaContainer', 'dramaHeatmap');
+      animateHeatmap('webtoonContainer', 'webtoonHeatmap');
+
+      // 장르 전환 매트릭스(Insight 03 · Chapter 03) - 스크롤 등장 애니메이션
+      const matrixCells = gsap.utils.toArray('#genreMatrixTable tbody td');
+      if (matrixCells.length) {
+        // 주의: td에 scale transform을 주면 인접 셀 테두리가 서브픽셀 단위로 어긋나며
+        // 스크롤 중 떨리는 것처럼 보이는 렌더링 버그가 생기므로, opacity만 애니메이션한다.
+        gsap.set(matrixCells, { opacity: 0 });
+        gsap.to(matrixCells, {
+          opacity: 1, duration: 0.4, stagger: 0.015, ease: 'none',
+          scrollTrigger: {
+            trigger: '#genreMatrixTable',
+            start: 'top 80%',
+            end: 'top 40%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      }
+
+      // 장르 전환 표(Insight 03 · Chapter 04) - 스크롤 등장 애니메이션
+      const flowRows = gsap.utils.toArray('#genreFlowList .genre-flow-row');
+      if (flowRows.length) {
+        gsap.set(flowRows, { opacity: 0, x: -24 });
+        gsap.to(flowRows, {
+          opacity: 1, x: 0, duration: 0.6, stagger: 0.06, ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '#genreFlowList',
+            start: 'top 85%',
+            end: 'top 40%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      }
+
+      // Insight 03 OVERVIEW 연령등급 도넛 애니메이션 (3구간 원형 게이지)
+      const ovRingBlue = document.getElementById('ovRingBlue');
+      const ovRingGreen = document.getElementById('ovRingGreen');
+      const ovRingRed = document.getElementById('ovRingRed');
+
+      if (ovRingBlue && ovRingGreen && ovRingRed) {
+        gsap.set([ovRingBlue, ovRingGreen, ovRingRed], { strokeDashoffset: 565.48 });
+
+        const ovTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: '#overviewRing',
+            start: 'top 80%',
+            end: 'top 40%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+
+        ovTl
+          .to(ovRingBlue, { strokeDashoffset: 0, duration: 1, ease: 'power2.out' }, 0)
+          .to(ovRingGreen, { strokeDashoffset: -471.24, duration: 0.6, ease: 'power2.out' }, 0.5)
+          .to(ovRingRed, { strokeDashoffset: -565.49, duration: 0.5, ease: 'power2.out' }, 0.8);
+
+        gsap.set('#overviewRing .legend-pill', { opacity: 0, x: 16 });
+        gsap.to('#overviewRing .legend-pill', {
+          opacity: 1,
+          x: 0,
+          duration: 0.6,
+          stagger: 0.15,
+          scrollTrigger: {
+            trigger: '#overviewRing',
+            start: 'top 80%',
+            end: 'top 40%',
+            toggleActions: 'play none none reverse'
+          }
+        });
+      }
+    });
+  </script>
+
+  <!-- 기존 코드들... -->
+
+    <!-- 추가할 Top 버튼 -->
+    <button type="button" class="top-btn" id="scrollTopBtn" aria-label="최상단으로 이동">▲</button>
+
+    <!-- 추가할 스크립트 -->
+    <script>
+      document.getElementById('scrollTopBtn').addEventListener('click', function() {
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      });
+    </script>
+
+</body>
+</html>
+
+</body>
+</html>
